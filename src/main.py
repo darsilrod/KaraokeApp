@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from process_audio import process_audio
 from yt_download import download_youtube_video
+from logging import Logger
 
 # 1. Descargar video -> enlace del vídeo
 # 2. Carpeta donde guardar los resultados
@@ -27,7 +28,9 @@ class Config:
     keep_temp: bool
     "Keep intermediary temp files"
 
-
+# TODO: Most functions that create temp files fail if these folders exist. 
+# Optionally, skip these steps if folders already exist. Is this necessary?
+# Can these steps ever fail?
 def main():
     testing = Config(video_url="", savedir="", language="", keep_temp="")
 
@@ -38,8 +41,8 @@ def main():
     if tmp_dir.exists():
         raise RuntimeError("Temp folder already exists")
 
-    # Download files
-    video_audio = download_youtube_video(
+    # Download files - we will work only with the audio until the very end
+    yt_download = download_youtube_video(
         url=testing.video_url,
         tmp_savedir=tmp_dir,
     )
@@ -47,7 +50,7 @@ def main():
     # Process audio and split into music and vocal
     music_vocal = process_audio(
         tmp_savedir=tmp_dir,
-        audio_path=video_audio.audio_path,
+        audio_path=yt_download.audio_path,
     )
 
     # Generate lyrics with timestamps
